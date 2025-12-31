@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق ليرة - يحيى عزام القاضي</title>
+    <style>
+        :root {
+            --syria-green: #007A3D;
+            --syria-black: #1a1a1a;
+            --glass: rgba(25, 25, 25, 0.95);
+        }
+
+        body, html {
+            margin: 0; padding: 0; min-height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white; background-color: var(--syria-black);
+        }
+
+        .background-fallback {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(180deg, var(--syria-green) 0%, #333 50%, #000 100%);
+            z-index: -2; opacity: 0.4;
+        }
+
+        .menu-btn {
+            position: fixed; top: 20px; right: 20px; font-size: 28px;
+            cursor: pointer; z-index: 1001; background: var(--syria-green);
+            border: none; color: white; border-radius: 50%; width: 50px; height: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+        }
+
+        .side-menu {
+            position: fixed; top: 0; right: -280px; width: 260px; height: 100%;
+            background: var(--glass); backdrop-filter: blur(20px);
+            z-index: 1000; transition: 0.4s ease; padding: 80px 20px;
+            border-left: 3px solid var(--syria-green);
+        }
+
+        .side-menu.active { right: 0; }
+
+        .menu-item {
+            padding: 15px; margin-bottom: 15px; border-radius: 12px;
+            cursor: pointer; transition: 0.3s; background: rgba(255,255,255,0.08);
+            text-align: center; font-weight: bold; border-right: 4px solid var(--syria-green);
+        }
+
+        .menu-item:hover { background: var(--syria-green); }
+
+        .page { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; width: 100%; animation: fadeIn 0.4s; padding: 20px 0; }
+        .page.active { display: flex; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .card {
+            background: var(--glass); border-radius: 30px; padding: 25px; width: 85%; max-width: 420px;
+            border: 1px solid rgba(255,255,255,0.15); text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.8);
+        }
+
+        h2 { font-size: 1.3rem; margin-bottom: 20px; color: var(--syria-green); }
+
+        .mode-toggle {
+            display: flex; background: rgba(255,255,255,0.1); border-radius: 15px; margin-bottom: 20px; padding: 5px;
+        }
+
+        .mode-toggle button {
+            flex: 1; background: none; border: none; color: white; padding: 10px;
+            cursor: pointer; border-radius: 10px; font-weight: bold; transition: 0.3s;
+        }
+
+        .mode-toggle button.active { background: var(--syria-green); }
+
+        label { display: block; margin-top: 10px; font-size: 0.85rem; color: #bbb; text-align: right; }
+
+        input {
+            width: 100%; padding: 14px; margin: 10px 0; border-radius: 12px;
+            border: none; text-align: center; font-size: 1.3rem; font-weight: bold;
+            box-sizing: border-box; outline: none;
+        }
+
+        .input-main { background: #fff; color: #222; border: 2px solid var(--syria-green); }
+
+        .res-box { background: rgba(0,0,0,0.4); padding: 15px; border-radius: 15px; margin-top: 15px; border: 1px solid #444; }
+
+        .footer { width: 100%; text-align: center; font-size: 0.85rem; padding: 20px 0; }
+        .footer b { color: var(--syria-green); }
+    </style>
+</head>
+<body>
+
+    <div class="background-fallback"></div>
+
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+
+    <div id="sideMenu" class="side-menu">
+        <h3 style="text-align:center;">القائمة</h3>
+        <div class="menu-item" onclick="showPage('p1')">المحول السريع (ثنائي)</div>
+        <div class="menu-item" onclick="showPage('p2')">حاسبة التقسيم الذكية</div>
+        <div class="menu-item" onclick="toggleMenu()" style="margin-top:40px; background:#000;">إغلاق</div>
+    </div>
+
+    <div id="p1" class="page active">
+        <h2>المحول السريع (ثنائي)</h2>
+        <div class="card">
+            <label>مبلغ قديم (بالأصفار) ← جديد</label>
+            <input type="number" id="oldIn" class="input-main" placeholder="اكتب قديم هنا" oninput="convToNew()">
+            
+            <div style="font-size: 25px; margin: 5px;">⇅</div>
+            
+            <label>مبلغ جديد ← قديم (بالأصفار)</label>
+            <input type="number" id="newIn" class="input-main" placeholder="اكتب جديد هنا" oninput="convToOld()">
+            
+            <div class="res-box" id="quickRes" style="color: var(--syria-green); font-weight: bold; font-size: 1.2rem;">
+                اكتب مبلغ للتحويل
+            </div>
+        </div>
+    </div>
+
+    <div id="p2" class="page">
+        <h2>حاسبة النسب</h2>
+        <div class="card">
+            <div class="mode-toggle">
+                <button id="btnNew" class="active" onclick="setMode('NEW')">سأدفع جديد</button>
+                <button id="btnOld" onclick="setMode('OLD')">سأدفع قديم</button>
+            </div>
+
+            <label id="totalLabel">إجمالي الفاتورة (بالجديد)</label>
+            <input type="number" id="totalInput" class="input-main" placeholder="أدخل المبلغ هنا" oninput="calculateSplit()">
+            
+            <div style="margin: 20px 0;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size: 0.9rem;">
+                    <span id="ratioLabel">نسبة ما سأدفعه:</span>
+                    <b id="percentDisplay" style="color:var(--syria-green)">50%</b>
+                </div>
+                <input type="range" id="ratioRange" min="0" max="100" value="50" style="width:100%; accent-color:var(--syria-green);" oninput="calculateSplit()">
+            </div>
+
+            <div class="res-box">
+                <div style="margin-bottom:15px;">
+                    <small id="resLabel1">ستدفع بالجديد:</small>
+                    <div id="resVal1" style="font-size: 1.5rem; font-weight: bold; color: #fff;">0</div>
+                </div>
+                <div style="border-top: 1px solid #444; padding-top: 15px;">
+                    <small id="resLabel2">المتبقي عليك بالقديم:</small>
+                    <div id="resVal2" style="font-size: 1.8rem; font-weight: bold; color: var(--syria-green);">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">مطور البرنامج: <b>يحيى عزام القاضي</b></div>
+
+    <script>
+        let currentMode = 'NEW';
+
+        function toggleMenu() { document.getElementById('sideMenu').classList.toggle('active'); }
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            toggleMenu();
+        }
+
+        // محول قديم إلى جديد (حذف صفرين)
+        function convToNew() {
+            let oldV = document.getElementById('oldIn').value;
+            if(oldV) {
+                let res = Math.round(oldV / 100);
+                document.getElementById('newIn').value = res;
+                document.getElementById('quickRes').innerText = res.toLocaleString() + " ليرة جديدة";
+            } else { resetQuick(); }
+        }
+
+        // محول جديد إلى قديم (إضافة صفرين)
+        function convToOld() {
+            let newV = document.getElementById('newIn').value;
+            if(newV) {
+                let res = Math.round(newV * 100);
+                document.getElementById('oldIn').value = res;
+                document.getElementById('quickRes').innerText = res.toLocaleString() + " ليرة قديمة";
+            } else { resetQuick(); }
+        }
+
+        function resetQuick() {
+            document.getElementById('oldIn').value = "";
+            document.getElementById('newIn').value = "";
+            document.getElementById('quickRes').innerText = "اكتب مبلغ للتحويل";
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('btnNew').classList.toggle('active', mode === 'NEW');
+            document.getElementById('btnOld').classList.toggle('active', mode === 'OLD');
+            document.getElementById('totalLabel').innerText = (mode === 'NEW') ? "إجمالي الفاتورة (بالجديد)" : "إجمالي الفاتورة (بالقديم بالأصفار)";
+            document.getElementById('resLabel1').innerText = (mode === 'NEW') ? "ستدفع بالجديد:" : "ستدفع بالقديم:";
+            document.getElementById('resLabel2').innerText = (mode === 'NEW') ? "المتبقي عليك بالقديم:" : "المتبقي عليك بالجديد:";
+            calculateSplit();
+        }
+
+        function calculateSplit() {
+            let inputVal = parseFloat(document.getElementById('totalInput').value) || 0;
+            let ratio = document.getElementById('ratioRange').value;
+            document.getElementById('percentDisplay').innerText = ratio + "%";
+
+            if (currentMode === 'NEW') {
+                let payNew = inputVal * (ratio / 100);
+                let payOld = (inputVal - payNew) * 100;
+                document.getElementById('resVal1').innerText = Math.round(payNew).toLocaleString() + " جديد";
+                document.getElementById('resVal2').innerText = Math.round(payOld).toLocaleString() + " قديم";
+            } else {
+                let payOld = inputVal * (ratio / 100);
+                let payNew = (inputVal - payOld) / 100;
+                document.getElementById('resVal1').innerText = Math.round(payOld).toLocaleString() + " قديم";
+                document.getElementById('resVal2').innerText = Math.round(payNew).toLocaleString() + " جديد";
+            }
+        }
+    </script>
+</body>
+</html>
